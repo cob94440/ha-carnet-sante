@@ -1,0 +1,312 @@
+enregistrer_prise:
+  name: Enregistrer une prise
+  description: Enregistre une prise de médicament avec contrôle anti-surdosage par substance active.
+  fields:
+    enfant:
+      name: Enfant
+      required: true
+      selector:
+        config_entry:
+          integration: carnet_sante
+    medicament:
+      name: Médicament
+      required: true
+      selector:
+        text:
+    dose:
+      name: Dose
+      required: false
+      selector:
+        text:
+    quand:
+      name: Quand (laisser vide pour maintenant)
+      required: false
+      selector:
+        datetime:
+
+annuler_prise:
+  name: Annuler la dernière prise
+  fields:
+    enfant:
+      name: Enfant
+      required: true
+      selector:
+        config_entry:
+          integration: carnet_sante
+    medicament:
+      name: Médicament
+      required: true
+      selector:
+        text:
+
+ajouter_temperature:
+  name: Ajouter une température
+  fields:
+    enfant:
+      name: Enfant
+      required: true
+      selector:
+        config_entry:
+          integration: carnet_sante
+    temperature:
+      name: Température (°C)
+      required: true
+      selector:
+        number:
+          min: 34
+          max: 43
+          step: 0.1
+          unit_of_measurement: "°C"
+    quand:
+      name: Quand
+      required: false
+      selector:
+        datetime:
+    symptomes:
+      name: Symptômes (séparés par des virgules)
+      required: false
+      selector:
+        text:
+    note:
+      name: Note
+      required: false
+      selector:
+        text:
+
+planifier_rdv:
+  name: Planifier un rendez-vous
+  fields:
+    enfant:
+      name: Enfant
+      required: true
+      selector:
+        config_entry:
+          integration: carnet_sante
+    suivi:
+      name: Suivi
+      required: true
+      selector:
+        select:
+          options:
+            - value: examen
+              label: Examen de santé
+            - value: dentiste
+              label: Dentiste (M'T dents)
+            - value: ophtalmo
+              label: Ophtalmo
+            - value: croissance
+              label: Croissance
+            - value: pediatre
+              label: Pédiatre
+    quand:
+      name: Date et heure
+      required: true
+      selector:
+        datetime:
+    praticien:
+      name: Praticien
+      required: false
+      selector:
+        text:
+
+annuler_rdv:
+  name: Annuler un rendez-vous planifié
+  fields:
+    enfant:
+      name: Enfant
+      required: true
+      selector:
+        config_entry:
+          integration: carnet_sante
+    suivi:
+      name: Suivi
+      required: true
+      selector:
+        select:
+          options:
+            - value: examen
+              label: Examen de santé
+            - value: dentiste
+              label: Dentiste (M'T dents)
+            - value: ophtalmo
+              label: Ophtalmo
+            - value: croissance
+              label: Croissance
+            - value: pediatre
+              label: Pédiatre
+
+marquer_fait:
+  name: Marquer un suivi fait
+  fields:
+    enfant:
+      name: Enfant
+      required: true
+      selector:
+        config_entry:
+          integration: carnet_sante
+    suivi:
+      name: Suivi
+      required: true
+      selector:
+        select:
+          options:
+            - value: examen
+              label: Examen de santé
+            - value: dentiste
+              label: Dentiste (M'T dents)
+            - value: ophtalmo
+              label: Ophtalmo
+            - value: croissance
+              label: Croissance
+            - value: pediatre
+              label: Pédiatre
+    date:
+      name: Date
+      required: false
+      selector:
+        date:
+    note:
+      name: Note
+      required: false
+      selector:
+        text:
+          multiline: true
+    praticien:
+      name: Praticien
+      required: false
+      selector:
+        text:
+
+regler_suivi:
+  name: Régler la périodicité
+  fields:
+    enfant:
+      name: Enfant
+      required: true
+      selector:
+        config_entry:
+          integration: carnet_sante
+    suivi:
+      name: Suivi
+      required: true
+      selector:
+        select:
+          options:
+            - value: examen
+              label: Examen de santé
+            - value: dentiste
+              label: Dentiste (M'T dents)
+            - value: ophtalmo
+              label: Ophtalmo
+            - value: croissance
+              label: Croissance
+            - value: pediatre
+              label: Pédiatre
+    mois:
+      name: Périodicité (mois, 0 = libre)
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 60
+          step: 1
+    avance:
+      name: Anticipation (mois)
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 12
+          step: 1
+
+ajouter_vaccin:
+  name: Ajouter un vaccin
+  fields:
+    enfant:
+      name: Enfant
+      required: true
+      selector:
+        config_entry:
+          integration: carnet_sante
+    date:
+      name: Date
+      required: true
+      selector:
+        date:
+    nom:
+      name: Nom du vaccin
+      required: true
+      selector:
+        text:
+    maladies:
+      name: Maladies (séparées par , ou |)
+      required: true
+      selector:
+        text:
+    dose:
+      name: Dose
+      required: false
+      selector:
+        text:
+    lot:
+      name: Lot
+      required: false
+      selector:
+        text:
+    praticien:
+      name: Praticien
+      required: false
+      selector:
+        text:
+    commentaire:
+      name: Commentaire
+      required: false
+      selector:
+        text:
+
+importer_vaccins:
+  name: Importer des vaccins (CSV)
+  fields:
+    enfant:
+      name: Enfant
+      required: true
+      selector:
+        config_entry:
+          integration: carnet_sante
+    csv:
+      name: Contenu CSV (séparateur ;)
+      required: true
+      selector:
+        text:
+          multiline: true
+
+ajouter_mesure:
+  name: Ajouter une mesure (poids / taille)
+  fields:
+    enfant:
+      name: Enfant
+      required: true
+      selector:
+        config_entry:
+          integration: carnet_sante
+    date:
+      name: Date
+      required: false
+      selector:
+        date:
+    poids:
+      name: Poids (kg)
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 150
+          step: 0.1
+    taille:
+      name: Taille (cm)
+      required: false
+      selector:
+        number:
+          min: 30
+          max: 220
+          step: 0.5

@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Carnet de santé",
+        "data": {
+          "prenom": "Prénom",
+          "naissance": "Date de naissance"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "medicament": {
+      "entry_type": "Médicament",
+      "initiate_flow": {
+        "user": "Ajouter un médicament",
+        "reconfigure": "Modifier le médicament"
+      },
+      "step": {
+        "user": {
+          "title": "Médicament (valeurs de l'ordonnance)",
+          "data": {
+            "nom": "Nom",
+            "substance": "Substance(s) active(s), séparées par des virgules",
+            "intervalle_h": "Intervalle minimal (heures)",
+            "max_24h": "Maximum de prises par 24 h",
+            "dose_defaut": "Dose habituelle (optionnel, ex: 1 pipette poids)"
+          }
+        },
+        "reconfigure": {
+          "title": "Modifier le médicament",
+          "data": {
+            "nom": "Nom",
+            "substance": "Substance(s) active(s), séparées par des virgules",
+            "intervalle_h": "Intervalle minimal (heures)",
+            "max_24h": "Maximum de prises par 24 h",
+            "dose_defaut": "Dose habituelle (optionnel)"
+          }
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "suivi": {
+        "state": {
+          "a_jour": "À jour",
+          "a_prevoir": "À prévoir",
+          "planifie": "Planifié",
+          "en_retard": "En retard",
+          "a_confirmer": "À confirmer"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "domain": "carnet_sante",
+  "name": "Carnet de santé",
+  "version": "1.0.0",
+  "config_flow": true,
+  "integration_type": "device",
+  "iot_class": "calculated",
+  "dependencies": ["http", "panel_custom", "websocket_api"],
+  "codeowners": ["@cob94440"],
+  "documentation": "https://github.com/cob94440/ha-carnet-sante",
+  "issue_tracker": "https://github.com/cob94440/ha-carnet-sante/issues",
+  "requirements": []
+}

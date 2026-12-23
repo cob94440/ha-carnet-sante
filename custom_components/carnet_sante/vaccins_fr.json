@@ -1,0 +1,11 @@
+[
+  {"nom": "DTCaP-Hib-HepB (2 mois)", "maladie": "coqueluche", "age_mois": 2},
+  {"nom": "DTCaP-Hib-HepB (4 mois)", "maladie": "coqueluche", "age_mois": 4, "doses": 2},
+  {"nom": "DTCaP-Hib-HepB (11 mois)", "maladie": "coqueluche", "age_mois": 11, "doses": 3},
+  {"nom": "ROR dose 1 (12 mois)", "maladie": "rougeole", "age_mois": 12},
+  {"nom": "ROR dose 2 (16-18 mois)", "maladie": "rougeole", "age_mois": 16, "doses": 2},
+  {"nom": "Rappel DTCaP (6 ans)", "maladie": "coqueluche", "age_mois": 72},
+  {"nom": "Rappel dTcaP (11-13 ans)", "maladie": "coqueluche", "age_mois": 132},
+  {"nom": "Méningocoque ACWY (11-14 ans)", "maladie": "meningocoque acwy", "age_mois": 132},
+  {"nom": "HPV (2 doses, 11-14 ans)", "maladie": "hpv", "age_mois": 132, "doses": 2}
+]

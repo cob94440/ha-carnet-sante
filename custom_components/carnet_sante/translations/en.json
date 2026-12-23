@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Health record",
+        "data": {
+          "prenom": "First name",
+          "naissance": "Date of birth"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "medicament": {
+      "entry_type": "Medication",
+      "initiate_flow": {
+        "user": "Add medication",
+        "reconfigure": "Edit medication"
+      },
+      "step": {
+        "user": {
+          "title": "Medication (from prescription)",
+          "data": {
+            "nom": "Name",
+            "substance": "Active substance(s), comma-separated",
+            "intervalle_h": "Minimum interval (hours)",
+            "max_24h": "Maximum doses per 24h",
+            "dose_defaut": "Usual dose (optional)"
+          }
+        },
+        "reconfigure": {
+          "title": "Edit medication",
+          "data": {
+            "nom": "Name",
+            "substance": "Active substance(s), comma-separated",
+            "intervalle_h": "Minimum interval (hours)",
+            "max_24h": "Maximum doses per 24h",
+            "dose_defaut": "Usual dose (optional)"
+          }
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "suivi": {
+        "state": {
+          "a_jour": "Up to date",
+          "a_prevoir": "Due soon",
+          "planifie": "Scheduled",
+          "en_retard": "Overdue",
+          "a_confirmer": "To confirm"
+        }
+      }
+    }
+  }
+}
