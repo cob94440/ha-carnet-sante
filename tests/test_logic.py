@@ -2,7 +2,7 @@ import pathlib
 import sys
 from datetime import date, datetime, timedelta
 
-sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "custom_components/carnet_sante"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "custom_components/carnet_sante"))
 import logic
 
 N = datetime(2026, 12, 23, 12, 0)
