@@ -1,6 +1,7 @@
 {
   "domain": "carnet_sante",
   "name": "Carnet de santé",
+  "after_dependencies": ["recorder"],
   "codeowners": ["@cob94440"],
   "config_flow": true,
   "dependencies": ["http", "panel_custom", "websocket_api"],
