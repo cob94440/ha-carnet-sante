@@ -1,9 +1,11 @@
+import importlib.util
 import pathlib
-import sys
 from datetime import date, datetime, timedelta
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "custom_components/carnet_sante"))
-import logic
+_LOGIC_PATH = pathlib.Path(__file__).resolve().parents[1] / "custom_components/carnet_sante/logic.py"
+_spec = importlib.util.spec_from_file_location("carnet_sante_logic", _LOGIC_PATH)
+logic = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(logic)
 
 N = datetime(2026, 12, 23, 12, 0)
 
