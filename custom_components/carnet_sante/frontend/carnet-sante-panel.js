@@ -351,6 +351,7 @@ class CarnetSantePanel extends HTMLElement {
         <div class="topbar-actions">
           ${s ? `<button class="btn btn-soft" data-action="open-temp">🌡️ Température</button>` : ""}
           ${s ? `<button class="btn btn-primary" data-action="open-add-med">💊 + Médicament</button>` : ""}
+          ${s && p.url_documents ? `<a class="btn btn-soft" href="${esc(p.url_documents)}" target="_blank" rel="noopener" style="text-decoration:none" title="Ordonnances & Documents">📄 Ordonnances</a>` : ""}
           ${s ? `<button class="btn btn-soft" data-action="print-sheet" title="Imprimer / PDF Fiche Pédiatre">🖨️ Fiche</button>` : ""}
           ${s ? `<button class="icon-btn" data-action="open-profil" title="Profil & Allergies">👤</button>` : ""}
           <button class="icon-btn" data-action="refresh" title="Rafraîchir">↻</button>
@@ -663,15 +664,21 @@ class CarnetSantePanel extends HTMLElement {
       </div>
       <section class="card">
         <div class="card-head">
-          <h2>📈 Mesures enregistrées</h2>
-          <button class="btn btn-primary btn-sm" data-action="open-mesure">+ Ajouter une mesure</button>
+          <h2>📈 Mesures enregistrées${s.profil?.capteur_poids ? ` <span class="chip-mini" title="Synchronisation automatique active">⚖️ ${esc(s.profil.capteur_poids)}</span>` : ""}</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${s.profil?.capteur_poids ? `
+              <button class="btn btn-soft btn-sm" data-action="sync-poids" title="Lire le poids actuel de la balance">↻ Sync balance</button>
+              <button class="btn btn-soft btn-sm" data-action="import-poids-hist" title="Importer la courbe de poids depuis l'historique HA">📥 Importer historique</button>
+            ` : ""}
+            <button class="btn btn-primary btn-sm" data-action="open-mesure">+ Ajouter une mesure</button>
+          </div>
         </div>
         ${s.mesures.length === 0 ? `<div class="empty">Aucune mesure enregistrée.</div>` : `
           <div class="list">
             ${s.mesures.map((m) => `
               <div class="list-row">
                 <div>
-                  <div class="row-title">${fmtDate(m.date)}</div>
+                  <div class="row-title">${fmtDate(m.date)} ${m.source === "balance" ? `<span class="chip-mini">⚖️ balance</span>` : ""}</div>
                   <div class="row-sub">
                     ${m.poids != null ? `Poids : <strong>${m.poids} kg</strong>` : ""}
                     ${m.poids != null && m.taille != null ? " · " : ""}
@@ -921,6 +928,10 @@ class CarnetSantePanel extends HTMLElement {
           <div class="form-row">
             <label>Pédiatre / Médecin<input name="medecin" value="${esc(p.medecin || "")}" placeholder="Dr ..."/></label>
             <label>Téléphone<input name="telephone_medecin" value="${esc(p.telephone_medecin || "")}" placeholder="01 ..."/></label>
+          </div>
+          <div class="form-row">
+            <label>Capteur balance (poids HA)<input name="capteur_poids" value="${esc(p.capteur_poids || "")}" placeholder="ex: sensor.nael_weight"/></label>
+            <label>Lien ordonnances (Paperless...)<input name="url_documents" value="${esc(p.url_documents || "")}" placeholder="ex: http://10.0.0.146:8000"/></label>
           </div>
           <label>Notes médicales / antécédents<textarea name="notes" rows="2" placeholder="Asthme, lunettes, remarques...">${esc(p.notes || "")}</textarea></label>
           <div class="modal-actions">
@@ -1238,6 +1249,10 @@ class CarnetSantePanel extends HTMLElement {
           this._callAction("supprimer_temperature", { id: el.dataset.id }, "Température supprimée");
         } else if (act === "open-mesure") {
           this._openModal("mesure");
+        } else if (act === "sync-poids") {
+          this._callAction("sync_poids", {}, "Poids synchronisé depuis la balance");
+        } else if (act === "import-poids-hist") {
+          this._callAction("importer_historique_poids", {}, "Historique de poids importé depuis la balance");
         } else if (act === "del-mesure") {
           this._callAction("supprimer_mesure", { id: el.dataset.id }, "Mesure supprimée");
         } else if (act === "open-rdv") {

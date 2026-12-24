@@ -4,24 +4,28 @@ import asyncio
 import csv
 import io
 import json
+import logging
+import statistics
 import uuid
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import voluptuous as vol
 from homeassistant.components import panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import logic, websocket_api
 from .const import DOMAIN, PANEL_STATIC_URL, PLATFORMS, SUIVIS
 
+_LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -35,6 +39,7 @@ class Carnet:
         self.lock = asyncio.Lock()
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.data: dict = {}
+        self._unsub_weight = None
 
     async def load(self):
         self.data = await self.store.async_load() or {
@@ -64,6 +69,163 @@ class Carnet:
                     changed = True
         if changed:
             await self.store.async_save(self.data)
+        self._setup_weight_sync()
+
+    def unload(self):
+        if self._unsub_weight:
+            self._unsub_weight()
+            self._unsub_weight = None
+
+    def _setup_weight_sync(self):
+        if self._unsub_weight:
+            self._unsub_weight()
+            self._unsub_weight = None
+        ent = ((self.data.get("profil") or {}).get("capteur_poids") or "").strip()
+        if not ent:
+            return
+        self._unsub_weight = async_track_state_change_event(
+            self.hass, [ent], self._on_weight_state_change
+        )
+
+    @callback
+    def _on_weight_state_change(self, event: Event):
+        new_state = event.data.get("new_state")
+        if new_state is None or new_state.state in ("unknown", "unavailable", ""):
+            return
+        try:
+            val = float(new_state.state)
+        except (ValueError, TypeError):
+            return
+        if not (2.0 <= val <= 150.0):
+            return
+        self.hass.async_create_task(self._async_handle_weight_update(val))
+
+    async def _async_handle_weight_update(self, val: float):
+        async with self.lock:
+            if self._record_balance_weight(val, check_outlier=True):
+                await self.save()
+
+    def _record_balance_weight(self, val: float, jour: str | None = None, check_outlier: bool = True) -> bool:
+        val = round(float(val), 2)
+        if not (2.0 <= val <= 150.0):
+            return False
+        if check_outlier:
+            poids_list = sorted(
+                (m for m in self.data["mesures"] if m.get("poids") is not None),
+                key=lambda m: m["date"],
+            )
+            if poids_list:
+                last_w = float(poids_list[-1]["poids"])
+                if last_w > 0 and abs(val - last_w) / last_w > 0.35:
+                    _LOGGER.info(
+                        "Carnet de santé (%s) : pesée balance ignorée (%.2f kg trop éloigné de %.2f kg)",
+                        self.entry.title,
+                        val,
+                        last_w,
+                    )
+                    return False
+        jour = jour or dt_util.now().date().isoformat()
+        for existing in self.data["mesures"]:
+            if existing.get("date") == jour:
+                if existing.get("poids") is not None and abs(float(existing["poids"]) - val) < 0.05:
+                    return False
+                existing["poids"] = val
+                existing.setdefault("source", "balance")
+                return True
+        self.data["mesures"].append(
+            {
+                "id": uuid.uuid4().hex[:10],
+                "date": jour,
+                "poids": val,
+                "source": "balance",
+            }
+        )
+        return True
+
+    async def sync_poids(self, d: dict | None = None):
+        ent = ((self.data.get("profil") or {}).get("capteur_poids") or "").strip()
+        if not ent:
+            raise ServiceValidationError("Configurez d'abord un capteur balance dans le profil")
+        st = self.hass.states.get(ent)
+        if st is None or st.state in ("unknown", "unavailable", ""):
+            raise ServiceValidationError(f"Capteur indisponible : {ent}")
+        try:
+            val = float(st.state)
+        except (ValueError, TypeError) as err:
+            raise ServiceValidationError(f"Valeur de poids non numérique sur {ent} : {st.state}") from err
+        if not (2.0 <= val <= 150.0):
+            raise ServiceValidationError(f"Poids hors plage réaliste : {val} kg")
+        self._record_balance_weight(val, check_outlier=False)
+
+    async def importer_historique_poids(self, d: dict | None = None):
+        ent = ((self.data.get("profil") or {}).get("capteur_poids") or "").strip()
+        if not ent:
+            raise ServiceValidationError("Configurez d'abord un capteur balance dans le profil")
+        try:
+            from homeassistant.components.recorder import get_instance
+            from homeassistant.components.recorder.statistics import statistics_during_period
+        except ImportError as err:
+            raise ServiceValidationError("Recorder indisponible pour l'import d'historique") from err
+
+        start_dt = dt_util.now() - timedelta(days=365 * 5)
+        stats_map = await get_instance(self.hass).async_add_executor_job(
+            statistics_during_period,
+            self.hass,
+            start_dt,
+            None,
+            {ent},
+            "week",
+            None,
+            {"mean", "min", "max"},
+        )
+        rows = stats_map.get(ent) or []
+        raw_pts: list[tuple[str, float]] = []
+        for r in rows:
+            mean_v = r.get("mean")
+            start_v = r.get("start")
+            if mean_v is None or start_v is None:
+                continue
+            val = float(mean_v)
+            if not (2.0 <= val <= 150.0):
+                continue
+            if isinstance(start_v, (int, float)):
+                # Recorder returns seconds (or ms if > 1e12)
+                ts = start_v / 1000.0 if start_v > 1e12 else start_v
+                jour = dt_util.as_local(datetime.fromtimestamp(ts, tz=dt_util.UTC)).date().isoformat()
+            elif isinstance(start_v, datetime):
+                jour = dt_util.as_local(start_v).date().isoformat()
+            else:
+                continue
+            raw_pts.append((jour, val))
+
+        if not raw_pts:
+            raise ServiceValidationError(f"Aucun historique trouvé dans Recorder pour {ent}")
+
+        # Filtre anti-aberrations par médiane glissante (écarte les pesées d'une autre personne)
+        vals_only = [v for _, v in raw_pts]
+        clean_pts: list[tuple[str, float]] = []
+        n = len(raw_pts)
+        for idx, (jour, val) in enumerate(raw_pts):
+            lo = max(0, idx - 3)
+            hi = min(n, idx + 4)
+            local_med = statistics.median(vals_only[lo:hi])
+            if local_med > 0 and abs(val - local_med) / local_med <= 0.12:
+                clean_pts.append((jour, round(val, 1)))
+
+        if not clean_pts:
+            clean_pts = [(j, round(v, 1)) for j, v in raw_pts]
+
+        existing_dates = {m["date"] for m in self.data["mesures"] if m.get("poids") is not None}
+        prev_v = None
+        for idx, (jour, val) in enumerate(clean_pts):
+            is_edge = idx == 0 or idx == len(clean_pts) - 1
+            if not is_edge and prev_v is not None and abs(val - prev_v) < 0.1:
+                continue
+            prev_v = val
+            if jour in existing_dates:
+                continue
+            self._record_balance_weight(val, jour=jour, check_outlier=False)
+            existing_dates.add(jour)
 
     async def save(self):
         await self.store.async_save(self.data)
@@ -362,9 +524,10 @@ class Carnet:
         if sexe not in ("M", "F"):
             sexe = "M"
         profil["sexe"] = sexe
-        for k in ("groupe_sanguin", "allergies", "medecin", "telephone_medecin", "notes"):
+        for k in ("groupe_sanguin", "allergies", "medecin", "telephone_medecin", "notes", "capteur_poids", "url_documents"):
             if k in d:
                 profil[k] = (d.get(k) or "").strip()
+        self._setup_weight_sync()
 
 
 suivi_validator = vol.In(list(SUIVIS))
@@ -428,7 +591,7 @@ async def _async_register_panel(hass: HomeAssistant):
         frontend_url_path="carnet-sante",
         sidebar_title="Carnet de santé",
         sidebar_icon="mdi:medical-bag",
-        module_url=f"{PANEL_STATIC_URL}/carnet-sante-panel.js?v=1.0.0",
+        module_url=f"{PANEL_STATIC_URL}/carnet-sante-panel.js?v=1.1.0",
         require_admin=False,
         config={},
     )
@@ -473,4 +636,6 @@ async def reload_entry(hass: HomeAssistant, entry: ConfigEntry):
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
+    if hasattr(entry, "runtime_data") and entry.runtime_data:
+        entry.runtime_data.unload()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

@@ -34,6 +34,8 @@ ALLOWED_ACTIONS = {
     "ajouter_alternance",
     "supprimer_alternance",
     "modifier_profil",
+    "sync_poids",
+    "importer_historique_poids",
 }
 
 
