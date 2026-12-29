@@ -1,6 +1,6 @@
 {
   "domain": "carnet_sante",
-  "name": "Carnet de santé",
+  "name": "Carnet de santÃ©",
   "after_dependencies": ["recorder"],
   "codeowners": ["@cob94440"],
   "config_flow": true,
@@ -10,5 +10,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/cob94440/ha-carnet-sante/issues",
   "requirements": [],
-  "version": "1.1.0"
+  "version": "1.1.1"
 }
